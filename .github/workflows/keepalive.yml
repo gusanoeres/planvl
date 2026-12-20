@@ -1,0 +1,23 @@
+name: Mantener activo Supabase
+
+on:
+  schedule:
+    - cron: "0 8 */3 * *"
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Consultar Supabase
+        env:
+          URL: ${{ secrets.SUPABASE_URL }}
+          KEY: ${{ secrets.SUPABASE_KEY }}
+        run: |
+          set -e
+          AUTH=()
+          if [[ "$KEY" == eyJ* ]]; then AUTH=(-H "Authorization: Bearer $KEY"); fi
+          code=$(curl -s -o /dev/null -w "%{http_code}" -X POST "$URL/rest/v1/rpc/get_public" \
+            -H "apikey: $KEY" "${AUTH[@]}" -H "Content-Type: application/json" -d '{}')
+          echo "Respuesta HTTP: $code"
+          test "$code" = "200"
